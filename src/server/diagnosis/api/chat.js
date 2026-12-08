@@ -3,8 +3,9 @@ import { extractDiagnosisProfile, extractDiagnosisProfileLocally } from '../diag
 import { formatErrorForLog } from '../safe_error.js';
 import { ensureDiagnosisRuntimeSchema } from '../diagnosis_schema.js';
 import { formatDiagnosisGoalPrompt, getDiagnosisGoalDefinition } from '../diagnosis_goal.js';
-import { extractStreamTextFromJson, streamText } from '../text_model_provider.js';
+import { extractStreamTextFromJson, streamText, generateText } from '../text_model_provider.js';
 import { extractProjectFacts, projectChatPrompts } from '../project_diagnosis.js';
+import { deliverChatModel } from '../chat_model_delivery.js';
 import { authenticateUser } from '../../diagnosis-auth/authenticate.js';
 
 function persistAgentMessage(sessionId, content, label) {
@@ -42,7 +43,7 @@ function extractTextFromSseData(data) {
   }
 }
 
-async function pipeModelStreamToResponse(modelStream, res) {
+async function pipeModelStreamToResponse(modelStream, emit) {
   let pending = '';
   let accumulated = '';
 
@@ -59,9 +60,7 @@ async function pipeModelStreamToResponse(modelStream, res) {
 
     if (!text) return;
     accumulated += text;
-    if (!res.writableEnded) {
-      res.write(text);
-    }
+    emit(text);
   };
 
   for await (const chunk of modelStream) {
@@ -103,15 +102,16 @@ export default async function handler(req, res) {
   });
 
   let hardTimeoutTimer = null;
+  let emittedReply = "";
   const safeEndWithFallback = async (text) => {
     if (hardTimeoutTimer) clearTimeout(hardTimeoutTimer);
-    if (!res.writableEnded) {
-      handleFallback(res, sessionId, text || '');
+    if (!res.writableEnded && !res.destroyed) {
+      await handleFallback(res, sessionId, text || emittedReply);
     }
   };
 
   hardTimeoutTimer = setTimeout(() => {
-    safeEndWithFallback('')
+    safeEndWithFallback(emittedReply)
       .catch(error => console.error('[Chat Hard Timeout Fallback Error]:', formatErrorForLog(error)));
   }, 90000);
 
@@ -240,15 +240,25 @@ D. 落地条件：依次补齐数据、系统、决策资源、风险与验收�
     const activePrompts = isSoftware ? projectChatPrompts(currentFacts, historyMessages) : {systemPrompt,userPrompt:promptUserContent};
     let accumulatedReply = '';
     try {
-      const modelStream = await streamText({
-        systemPrompt: activePrompts.systemPrompt,
-        userPrompt: activePrompts.userPrompt,
-        temperature: 0.6,
-        timeout: 70000
+      const prompts = { ...activePrompts, temperature: 0.6 };
+      const result = await deliverChatModel({
+        mode: process.env.DIAGNOSIS_CHAT_DELIVERY_MODE || 'auto',
+        stream: (timeout, signal) => streamText({ ...prompts, timeout, signal }),
+        generate: (timeout, signal) => generateText({ ...prompts, timeout, signal }),
+        consume: pipeModelStreamToResponse,
+        emit: text => { if (!res.writableEnded && !res.destroyed) { res.write(text); emittedReply += text; } },
+        isClosed: () => res.writableEnded || res.destroyed,
+        onFallback: reason => console.warn('[Diagnosis Chat Fallback]', reason)
       });
-
-      accumulatedReply = await pipeModelStreamToResponse(modelStream, res);
+      accumulatedReply = result.text;
+      console.log('[Diagnosis Chat Delivery]', result.mode, 'characters=' + accumulatedReply.length);
+      if (result.incomplete) {
+        await safeEndWithFallback(accumulatedReply);
+        if (extractionPromise) await extractionPromise;
+        return;
+      }
       if (hardTimeoutTimer) clearTimeout(hardTimeoutTimer);
+      if (res.writableEnded || res.destroyed) return;
       if (accumulatedReply?.trim()) {
         res.end();
         persistAgentMessage(sessionId, accumulatedReply, 'Chat Save Error');
@@ -281,6 +291,8 @@ D. 落地条件：依次补齐数据、系统、决策资源、风险与验收�
         res.end();
       }
     }
+  } finally {
+    if (hardTimeoutTimer) clearTimeout(hardTimeoutTimer);
   }
 }
 

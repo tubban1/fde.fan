@@ -14,7 +14,11 @@ export function formatErrorForLog(error) {
     url: config.url,
     responseData: typeof responseData === 'string'
       ? responseData.slice(0, 500)
-      : responseData
+      : responseData && typeof responseData.on === 'function'
+        ? '[stream response omitted]'
+        : responseData && typeof responseData === 'object'
+          ? { error: { code: responseData.error?.code, type: responseData.error?.type } }
+          : undefined
   };
 }
 

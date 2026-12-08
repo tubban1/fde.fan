@@ -149,7 +149,7 @@ export function extractStreamTextFromJson(data) {
   return extractGeminiText(data);
 }
 
-export async function generateText({ systemPrompt, userPrompt, temperature = 0.7, timeout = 90000, task }) {
+export async function generateText({ systemPrompt, userPrompt, temperature = 0.7, timeout = 90000, task, signal }) {
   const provider = getTextProvider(task);
 
   if (provider === 'tokenrouter') {
@@ -164,7 +164,8 @@ export async function generateText({ systemPrompt, userPrompt, temperature = 0.7
           'x-goog-api-key': config.apiKey
         },
         timeout,
-        httpsAgent: new https.Agent({ rejectUnauthorized: false })
+        signal,
+        httpsAgent: new https.Agent({ rejectUnauthorized: true })
       }
     );
     return extractGeminiText(response.data);
@@ -188,13 +189,14 @@ export async function generateText({ systemPrompt, userPrompt, temperature = 0.7
         'Authorization': `Bearer ${config.apiKey}`
       },
       timeout,
-      httpsAgent: new https.Agent({ rejectUnauthorized: false })
+      signal,
+      httpsAgent: new https.Agent({ rejectUnauthorized: true })
     }
   );
   return response.data?.choices?.[0]?.message?.content || '';
 }
 
-export async function streamText({ systemPrompt, userPrompt, temperature = 0.7, timeout = 70000, task }) {
+export async function streamText({ systemPrompt, userPrompt, temperature = 0.7, timeout = 70000, task, signal }) {
   const provider = getTextProvider(task);
 
   if (provider === 'tokenrouter') {
@@ -209,8 +211,9 @@ export async function streamText({ systemPrompt, userPrompt, temperature = 0.7, 
           'x-goog-api-key': config.apiKey
         },
         timeout,
+        signal,
         responseType: 'stream',
-        httpsAgent: new https.Agent({ rejectUnauthorized: false })
+        httpsAgent: new https.Agent({ rejectUnauthorized: true })
       }
     );
     return response.data;
@@ -235,8 +238,9 @@ export async function streamText({ systemPrompt, userPrompt, temperature = 0.7, 
         'Authorization': `Bearer ${config.apiKey}`
       },
       timeout,
+      signal,
       responseType: 'stream',
-      httpsAgent: new https.Agent({ rejectUnauthorized: false })
+      httpsAgent: new https.Agent({ rejectUnauthorized: true })
     }
   );
   return response.data;
