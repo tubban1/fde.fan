@@ -214,15 +214,6 @@ ${goalPrompt}
       };
     }
 
-    reportObj.roadmap30_60_90 = {
-      ...reportObj.roadmap30_60_90,
-      budgets: {
-        day30: { minWan: 3, maxWan: 6, basis: '准备与试点阶段' },
-        day60: { minWan: 8, maxWan: 15, basis: '核心实施与集成阶段' },
-        day90: { minWan: 15, maxWan: 30, basis: '上线与推广阶段' }
-      }
-    };
-
     // 3. 将诊断报告保存进数据库
     await query(
       `INSERT INTO diagnosis_reports (

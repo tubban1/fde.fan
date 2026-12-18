@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Header from './DiagnosisHeader.jsx';
 import axios from 'axios';
 import SoftwareDiagnosisWorkbench from './SoftwareDiagnosisWorkbench.jsx';
+import { DIAGNOSIS_BUDGETS } from '../../lib/diagnosis_budgets.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POLL_INTERVAL_MS = 3000;
@@ -525,8 +526,8 @@ export default function DiagnosisPage() {
           ${agents || '<p class="muted">暂无</p>'}
           <h2>30/60/90 天落地路线图</h2>
           ${['day30', 'day60', 'day90'].map(day => {
-            const budget = formatRoadmapBudget(report.roadmap30_60_90?.budgets?.[day]);
-            return `<p><strong>${day}：</strong>${escapeHtml(report.roadmap30_60_90?.[day])}${budget ? `<br><strong>${escapeHtml(budget)}</strong> ${escapeHtml(report.roadmap30_60_90?.budgets?.[day]?.basis || '')}` : ''}</p>`;
+            const budget = formatRoadmapBudget(DIAGNOSIS_BUDGETS[day]);
+            return `<p><strong>${day}：</strong>${escapeHtml(report.roadmap30_60_90?.[day])}<br><strong>${escapeHtml(budget)}</strong> ${escapeHtml(DIAGNOSIS_BUDGETS[day].basis)}</p>`;
           }).join('')}
           <p>预算为累计人民币参考估算，具体以范围确认后的报价为准。</p>
           <h2>必备数据与接口准备</h2>
@@ -1479,8 +1480,8 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>准备与试点阶段</h6>
                                   <p>{report.roadmap30_60_90?.day30}</p>
-                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day30)}</p>
-                                  <small>{report.roadmap30_60_90?.budgets?.day30?.basis}</small>
+                                  <p>{formatRoadmapBudget(DIAGNOSIS_BUDGETS.day30)}</p>
+                                  <small>{DIAGNOSIS_BUDGETS.day30.basis}</small>
                                 </div>
                               </div>
                               <div className="timeline-step">
@@ -1488,8 +1489,8 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>核心实施与集成阶段</h6>
                                   <p>{report.roadmap30_60_90?.day60}</p>
-                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day60)}</p>
-                                  <small>{report.roadmap30_60_90?.budgets?.day60?.basis}</small>
+                                  <p>{formatRoadmapBudget(DIAGNOSIS_BUDGETS.day60)}</p>
+                                  <small>{DIAGNOSIS_BUDGETS.day60.basis}</small>
                                 </div>
                               </div>
                               <div className="timeline-step">
@@ -1497,8 +1498,8 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>全面上线与效益推广</h6>
                                   <p>{report.roadmap30_60_90?.day90}</p>
-                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day90)}</p>
-                                  <small>{report.roadmap30_60_90?.budgets?.day90?.basis}</small>
+                                  <p>{formatRoadmapBudget(DIAGNOSIS_BUDGETS.day90)}</p>
+                                  <small>{DIAGNOSIS_BUDGETS.day90.basis}</small>
                                 </div>
                               </div>
                             </div>
