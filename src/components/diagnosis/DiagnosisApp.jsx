@@ -9,6 +9,13 @@ const POLL_RETRY_INTERVAL_MS = 6000;
 const MAX_PROFILE_POLLS = 8;
 const CHINA_MOBILE_REGEX = /^1[3-9]\d{9}$/;
 
+const formatRoadmapBudget = (budget) => {
+  if (!budget || typeof budget.minWan !== 'number' || typeof budget.maxWan !== 'number' ||
+      !Number.isFinite(budget.minWan) || !Number.isFinite(budget.maxWan) ||
+      budget.minWan < 0 || budget.maxWan < budget.minWan) return '';
+  return `累计预算：${budget.minWan}–${budget.maxWan} 万元人民币`;
+};
+
 const isTransientAxiosNetworkError = (err) => {
   return axios.isAxiosError(err) && !err.response && (
     err.code === 'ERR_NETWORK' ||
@@ -517,9 +524,11 @@ export default function DiagnosisPage() {
           <h2>推荐智能体设计</h2>
           ${agents || '<p class="muted">暂无</p>'}
           <h2>30/60/90 天落地路线图</h2>
-          <p><strong>Day 30：</strong>${escapeHtml(report.roadmap30_60_90?.day30)}</p>
-          <p><strong>Day 60：</strong>${escapeHtml(report.roadmap30_60_90?.day60)}</p>
-          <p><strong>Day 90：</strong>${escapeHtml(report.roadmap30_60_90?.day90)}</p>
+          ${['day30', 'day60', 'day90'].map(day => {
+            const budget = formatRoadmapBudget(report.roadmap30_60_90?.budgets?.[day]);
+            return `<p><strong>${day}：</strong>${escapeHtml(report.roadmap30_60_90?.[day])}${budget ? `<br><strong>${escapeHtml(budget)}</strong> ${escapeHtml(report.roadmap30_60_90?.budgets?.[day]?.basis || '')}` : ''}</p>`;
+          }).join('')}
+          <p>预算为累计人民币参考估算，具体以范围确认后的报价为准。</p>
           <h2>必备数据与接口准备</h2>
           ${renderPrintList(report.dataRequirements)}
           <h2>潜在落地风险与合规建议</h2>
@@ -1470,6 +1479,8 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>准备与试点阶段</h6>
                                   <p>{report.roadmap30_60_90?.day30}</p>
+                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day30)}</p>
+                                  <small>{report.roadmap30_60_90?.budgets?.day30?.basis}</small>
                                 </div>
                               </div>
                               <div className="timeline-step">
@@ -1477,6 +1488,8 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>核心实施与集成阶段</h6>
                                   <p>{report.roadmap30_60_90?.day60}</p>
+                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day60)}</p>
+                                  <small>{report.roadmap30_60_90?.budgets?.day60?.basis}</small>
                                 </div>
                               </div>
                               <div className="timeline-step">
@@ -1484,9 +1497,12 @@ export default function DiagnosisPage() {
                                 <div className="timeline-content-card">
                                   <h6>全面上线与效益推广</h6>
                                   <p>{report.roadmap30_60_90?.day90}</p>
+                                  <p>{formatRoadmapBudget(report.roadmap30_60_90?.budgets?.day90)}</p>
+                                  <small>{report.roadmap30_60_90?.budgets?.day90?.basis}</small>
                                 </div>
                               </div>
                             </div>
+                            <p>预算为累计人民币参考估算，具体以范围确认后的报价为准。</p>
                           </div>
 
                           {/* 数据/系统准备要求 */}
